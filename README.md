@@ -21,23 +21,14 @@ pip install -r requirements.txt
 ## Run
 
 ```bash
-python lfa.py <rules_dir> <input_csv> <output_csv> --schema schema.txt
+python pylfa.py <rules_dir> <input_csv> <output_csv> --schema schema.txt
 ```
 
 To debug the rule conversion:
 
 ```bash
-python lfa.py <rules_dir> <input_csv> <output_csv> --schema schema.txt --dump-siddhi
+python pylfa.py <rules_dir> <input_csv> <output_csv> --schema schema.txt --dump-siddhi
 ```
-
-## Files / modules
-
-- `lfa.py`: CLI entrypoint (same 3-argument interface as Java Main)
-- `pylfa/schema.py`: parses `schema.txt` (Esper `create schema`) and maps types to Siddhi
-- `pylfa/coercer.py`: reproduces `CustomCoercer` behavior (timestamp -> epoch ms, empty numeric sentinel)
-- `pylfa/rule_converter.py`: converts generated EPL rules (FIELD-rule-* and CORR-rule-*) into SiddhiQL and compiles one SiddhiApp
-- `pylfa/callbacks.py`: callbacks for correlation rules, filter rules, and unmatch
-- `pylfa/matched_checker.py`: port of the Java `MatchedChecker` merging logic
 
 ## Rule conversion notes
 
