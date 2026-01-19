@@ -1,10 +1,9 @@
 from PySiddhi.core.query.output.callback.QueryCallback import QueryCallback
 
-from pylfa.core.EventData import EventData
-from pylfa.utils import stable_event_hash
+from pylfa.data.EventData import EventData
+from pylfa.data.CallbackContext import CallbackContext
 
-from pylfa.callbacks.CallbackContext import CallbackContext
-from pylfa.callbacks.__handlers import _build_entry_to_write
+from pylfa.utils import stable_event_hash, build_entry_to_write
 
 from pylfa.config import FILTERED_LABEL
 
@@ -23,7 +22,7 @@ class FieldRuleCallback(QueryCallback):
             data = ev.getData() if hasattr(ev, "getData") else ev
             event = dict(zip(self.ctx.schema.field_names, data))
 
-            row = _build_entry_to_write(self.ctx.schema, event, self.ctx.empty_value_for_numeric)
+            row = build_entry_to_write(self.ctx.schema, event, self.ctx.empty_value_for_numeric)
             base = len(self.ctx.schema.fields)
             row[base] = " "
             row[base + 1] = self.rule_name

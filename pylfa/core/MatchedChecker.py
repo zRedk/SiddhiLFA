@@ -1,7 +1,7 @@
 import threading
 from typing import Dict, List
 
-from pylfa.core.EventData import EventData
+from pylfa.data.EventData import EventData
 
 class MatchedChecker:
     """Port of the Java `MatchedChecker`.

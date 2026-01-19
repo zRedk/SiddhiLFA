@@ -2,11 +2,11 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from pylfa.core.EventSchema import EventSchema
+from pylfa.data.EventSchema import EventSchema
+from pylfa.data.RuleMeta import RuleMeta
+from pylfa.data.AppData import AppData
 
 from pylfa.epl.SiddhiTranslator import SiddhiTranslator
-from pylfa.epl.RuleMeta import RuleMeta
-from pylfa.epl.ConvertedRules import ConvertedRules
 
 def load_epl_statements_from_dir(rules_dir: str | Path) -> List[str]:
     """Load all .txt/.epl files from a folder and return Esper statements.
@@ -26,7 +26,7 @@ def load_epl_statements_from_dir(rules_dir: str | Path) -> List[str]:
 
 
 
-def compile_siddhi_app(schema: EventSchema, epl_statements: List[str]) -> ConvertedRules:
+def compile_siddhi_app(schema: EventSchema, epl_statements: List[str]) -> AppData:
     """Translate Esper EPL statements into a single SiddhiApp string.
 
     This module is intentionally conservative: it translates the limited EPL
@@ -139,7 +139,7 @@ def compile_siddhi_app(schema: EventSchema, epl_statements: List[str]) -> Conver
             continue
 
     siddhi_app = "\n\n".join(siddhi_parts)
-    return ConvertedRules(siddhi_app=siddhi_app, rules_meta=rules_meta)
+    return AppData(siddhi_app=siddhi_app, rules_meta=rules_meta)
 
 
 # -----------------

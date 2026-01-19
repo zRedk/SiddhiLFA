@@ -2,11 +2,10 @@ from typing import Any, Dict, List, Optional
 
 from PySiddhi.core.query.output.callback.QueryCallback import QueryCallback
 
-from pylfa.core.EventData import EventData
-from pylfa.utils import stable_event_hash
+from pylfa.data.EventData import EventData
+from pylfa.data.CallbackContext import CallbackContext
 
-from pylfa.callbacks.CallbackContext import CallbackContext
-from pylfa.callbacks.__handlers import _build_entry_to_write
+from pylfa.utils import stable_event_hash, build_entry_to_write
 
 from pylfa.config import (
     EMPTY_VALUE_FOR_NUMERIC,
@@ -107,7 +106,7 @@ class CorrRuleCallback(QueryCallback):
 
 
     def _register_matched_event(self, event: Dict[str, Any], match_id: int, role: str, injected_primary: bool = False):
-        row = _build_entry_to_write(self.ctx.schema, event, self.ctx.empty_value_for_numeric)
+        row = build_entry_to_write(self.ctx.schema, event, self.ctx.empty_value_for_numeric)
         base = len(self.ctx.schema.fields)
         row[base] = str(match_id)
         row[base + 1] = self.rule_name

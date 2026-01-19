@@ -12,12 +12,14 @@ from pylfa.config import (
     RULE_FIELD_NAME,
     SCHEMA_FILE_PATH_DEFAULT,
 )
-from pylfa.coercer.CSVCoercer import CSVCoercer
-from pylfa.coercer.handlers import replay_csv
+from pylfa.core.CSVCoercer import CSVCoercer
 from pylfa.core.MatchedChecker import MatchedChecker
+from pylfa.core.LFARuntime import LFARuntime
+
 from pylfa.epl.rules import compile_siddhi_app, load_epl_statements_from_dir
 from pylfa.epl.schema import parse_schema_file
-from pylfa.core.LFARuntime import LFARuntime
+
+from pylfa.utils import replay_csv
 
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
@@ -54,11 +56,11 @@ def main() -> int:
     epl_statements = load_epl_statements_from_dir(args.rules_dir)
 
     print("Converting EPL -> SiddhiQL ...")
-    converted = compile_siddhi_app(schema, epl_statements)
+    app_data = compile_siddhi_app(schema, epl_statements)
 
     if args.dump_siddhi:
         print("\n----- GENERATED SIDDHI APP -----\n")
-        print(converted.siddhi_app)
+        print(app_data.siddhi_app)
         print("\n----- END -----\n")
 
     # Prepare output
@@ -82,7 +84,7 @@ def main() -> int:
         checker = MatchedChecker(schema.timestamp_field_name, schema_len=len(schema.fields))
 
         lfa_runtime = LFARuntime()
-        lfa_runtime.start_runtime(schema, converted, checker)
+        lfa_runtime.start_runtime(schema, app_data, checker)
         try:
             coercer = CSVCoercer(
                 schema, 

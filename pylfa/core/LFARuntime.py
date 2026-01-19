@@ -2,10 +2,15 @@ from typing import Optional
 
 from PySiddhi.core.SiddhiManager import SiddhiManager
 
-from pylfa.callbacks.CallbackContext import CallbackContext
-from pylfa.callbacks.CorrRuleCallback import CorrRuleCallback
-from pylfa.callbacks.FieldRuleCallback import FieldRuleCallback
-from pylfa.callbacks.UnmatchCallback import UnmatchCallback
+from pylfa.data.CallbackContext import CallbackContext
+from pylfa.data.AppData import AppData
+from pylfa.data.EventSchema import EventSchema
+from pylfa.data.RuntimeHandle import RuntimeHandle
+
+from pylfa.core.CorrRuleCallback import CorrRuleCallback
+from pylfa.core.FieldRuleCallback import FieldRuleCallback
+from pylfa.core.UnmatchCallback import UnmatchCallback
+from pylfa.core.MatchedChecker import MatchedChecker
 
 from pylfa.config import (
     CODE_FIELD_NAME,
@@ -13,10 +18,6 @@ from pylfa.config import (
     EMPTY_VALUE_FOR_NUMERIC,
     NAME_FIELD_NAME,
 )
-from pylfa.core.MatchedChecker import MatchedChecker
-from pylfa.epl.ConvertedRules import ConvertedRules
-from pylfa.core.EventSchema import EventSchema
-from pylfa.core.RuntimeHandle import RuntimeHandle
 
 class LFARuntime:
     runtime_handle: Optional[RuntimeHandle] = None
@@ -24,11 +25,11 @@ class LFARuntime:
     def start_runtime(
         self,
         schema: EventSchema, 
-        converted: ConvertedRules, 
+        app_data: AppData, 
         checker: MatchedChecker
     ):
         siddhi_manager = SiddhiManager()
-        runtime = siddhi_manager.createSiddhiAppRuntime(converted.siddhi_app)
+        runtime = siddhi_manager.createSiddhiAppRuntime(app_data.siddhi_app)
     
         ctx = CallbackContext(
             schema=schema, 
@@ -41,7 +42,7 @@ class LFARuntime:
     
         match_id_counter = [0]
     
-        for rule_name, meta in converted.rules_meta.items():
+        for rule_name, meta in app_data.rules_meta.items():
             if rule_name == "Unmatch":
                 continue
             if meta.kind == "field":

@@ -2,7 +2,8 @@ import re
 from pathlib import Path
 from typing import Dict, List
 
-from pylfa.core.EventSchema import EventSchema
+from pylfa.data.EventSchema import EventSchema
+
 from pylfa.epl.EsperSchemaField import EsperSchemaField
 
 _ESPER2SIDDHI: Dict[str, str] = {

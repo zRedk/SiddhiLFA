@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from pylfa.core.MatchedChecker import MatchedChecker
-from pylfa.core.EventSchema import EventSchema
+from pylfa.data.EventSchema import EventSchema
 
 @dataclass
 class CallbackContext:

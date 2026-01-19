@@ -5,8 +5,8 @@ from decimal import Decimal, InvalidOperation
 
 from dateutil import tz
 
-from pylfa.core.EventSchema import EventSchema
-from pylfa.coercer.CoercionResult import CoercionResult
+from pylfa.data.EventSchema import EventSchema
+from pylfa.data.CoercionResult import CoercionResult
 
 class CSVCoercer:
     """Coerce CSV strings into a typed dict compatible with Siddhi.

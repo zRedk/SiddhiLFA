@@ -1,10 +1,9 @@
 from PySiddhi.core.query.output.callback.QueryCallback import QueryCallback
 
-from pylfa.core.EventData import EventData
-from pylfa.utils import stable_event_hash
+from pylfa.utils import stable_event_hash, build_entry_to_write
 
-from pylfa.callbacks.CallbackContext import CallbackContext
-from pylfa.callbacks.__handlers import _build_entry_to_write
+from pylfa.data.CallbackContext import CallbackContext
+from pylfa.data.EventData import EventData
 
 class UnmatchCallback(QueryCallback):
     """Receives all events (Unmatch rule) and registers them as unmatched."""
@@ -21,7 +20,7 @@ class UnmatchCallback(QueryCallback):
             data = ev.getData() if hasattr(ev, "getData") else ev
             event = dict(zip(self.ctx.schema.field_names, data))
 
-            row = _build_entry_to_write(self.ctx.schema, event, self.ctx.empty_value_for_numeric)
+            row = build_entry_to_write(self.ctx.schema, event, self.ctx.empty_value_for_numeric)
             # match/rule/role blank (space)
             base = len(self.ctx.schema.fields)
             row[base] = " "
