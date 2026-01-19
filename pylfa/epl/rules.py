@@ -85,14 +85,6 @@ def compile_siddhi_app(schema: EventSchema, epl_statements: List[str]) -> AppDat
     siddhi_parts.append(_build_unmatch_query(schema))
     rules_meta["Unmatch"] = RuleMeta(name="Unmatch", kind="unmatch", events_number=1)
 
-    tr = SiddhiTranslator(
-        input_stream=schema.event_type_name,
-        output_stream="__corr_out",
-        timestamp_attr=schema.timestamp_field_name,  # nel tuo schema è "Timestamp"
-        code_attr="Codice",
-        project_fields=schema.field_names,           # <<< fondamentale per CorrRuleCallback
-    )
-
     for stmt in epl_statements:
         stmt = stmt.strip()
         if not stmt:
@@ -117,25 +109,13 @@ def compile_siddhi_app(schema: EventSchema, epl_statements: List[str]) -> AppDat
         # Correlation rule
         # CORR: usa il translator pattern-based (evita join)
         if "CORR-rule-" in name or "from pattern" in stmt.lower():
-            res = tr.translate(stmt)
-        
-            if not res.siddhi_query.strip():
-                siddhi_parts.append(f"-- SKIPPED (unsupported pattern): {name}")
-                continue
-        
-            # Numero eventi: conto assegnamenti var=Type(...)
-            events_number = len(re.findall(r"\b([a-zA-Z_]\w*)\s*=\s*[a-zA-Z_]\w*\s*\(", stmt))
-            if events_number <= 0:
-                events_number = 2  # fallback sicuro
-        
-            siddhi_parts.append(res.siddhi_query)
-            rules_meta[name] = RuleMeta(
-                name=name,
-                kind="corr",
-                events_number=events_number,
-                window_ms=res.within_ms,
-                message=_extract_message_literal(stmt),  # se vuoi mantenerlo
-            )
+
+            siddhi_query, meta = _parse_corr_rule(stmt, schema)
+
+            if siddhi_query is not None and meta is not None:
+                siddhi_parts.append(siddhi_query)
+                rules_meta[name] = meta
+
             continue
 
     siddhi_app = "\n\n".join(siddhi_parts)
@@ -238,6 +218,7 @@ def _parse_corr_rule(stmt: str, schema: EventSchema) -> Optional[Tuple[str, Rule
         output_stream="__corr_out",
         timestamp_attr=schema.timestamp_field_name,   # e.g. "Timestamp"
         code_attr="Codice",
+        project_fields=schema.field_names,            # <<< fondamentale per CorrRuleCallback
         event_type_to_stream={
             "DiagnosticEvent": schema.event_type_name,
             schema.event_type_name: schema.event_type_name,
