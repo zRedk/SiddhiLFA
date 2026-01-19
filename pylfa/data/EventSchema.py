@@ -5,13 +5,12 @@ from pylfa.data.SchemaField import SchemaField
 
 @dataclass(frozen=True)
 class EventSchema:
-    """Event schema used by LFA.
+    """Event schema usato da LFA.
 
-    The Java implementation reads an Esper schema from `schema.txt` and relies
-    on Esper's start timestamp property to drive the external timer.
-
-    For a drop-in replacement, we parse the same `schema.txt` and map types to
-    Siddhi equivalents.
+    L'EventSchema contenente l'indicazione dei campi del
+    file di log in input da considerare nel file di log in output,
+    nonché l'indicazione di quale campo deve essere
+    considerato come timestamp da LFA
     """
 
     event_type_name: str
@@ -24,6 +23,6 @@ class EventSchema:
 
     @property
     def siddhi_stream_definition(self) -> str:
-        # Siddhi uses: define stream X (a string, b long, ...);
+        # Siddhi usa: define stream X (a string, b long, ...);
         inside = ", ".join(f"{f.name} {f.siddhi_type}" for f in self.fields)
         return f"define stream {self.event_type_name} ({inside});"
