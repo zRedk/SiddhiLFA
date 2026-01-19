@@ -1,0 +1,10 @@
+.venv
+.venv/
+.env
+sdk
+sdk/
+Rules
+Rules/
+*__init__.py
+*__pycache__*
+*.csv
