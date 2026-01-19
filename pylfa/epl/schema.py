@@ -1,43 +1,9 @@
-from __future__ import annotations
-
 import re
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List
 
-
-@dataclass(frozen=True)
-class SchemaField:
-    name: str
-    esper_type: str
-    siddhi_type: str
-
-
-@dataclass(frozen=True)
-class EventSchema:
-    """Event schema used by LFA.
-
-    The Java implementation reads an Esper schema from `schema.txt` and relies
-    on Esper's start timestamp property to drive the external timer.
-
-    For a drop-in replacement, we parse the same `schema.txt` and map types to
-    Siddhi equivalents.
-    """
-
-    event_type_name: str
-    fields: List[SchemaField]
-    timestamp_field_name: str
-
-    @property
-    def field_names(self) -> List[str]:
-        return [f.name for f in self.fields]
-
-    @property
-    def siddhi_stream_definition(self) -> str:
-        # Siddhi uses: define stream X (a string, b long, ...);
-        inside = ", ".join(f"{f.name} {f.siddhi_type}" for f in self.fields)
-        return f"define stream {self.event_type_name} ({inside});"
-
+from pylfa.schema.EventSchema import EventSchema
+from pylfa.schema.SchemaField import SchemaField
 
 _ESPER2SIDDHI: Dict[str, str] = {
     "string": "string",
@@ -56,18 +22,15 @@ _ESPER2SIDDHI: Dict[str, str] = {
     "java.lang.boolean": "bool",
 }
 
-
 def _map_type(esper_type: str) -> str:
     t = esper_type.strip().lower()
     return _ESPER2SIDDHI.get(t, "string")
-
 
 def _strip_comments(txt: str) -> str:
     # Remove // and # comments, keep newlines for better debugging.
     txt = re.sub(r"//.*?$", "", txt, flags=re.MULTILINE)
     txt = re.sub(r"#.*?$", "", txt, flags=re.MULTILINE)
     return txt
-
 
 def parse_schema_file(schema_path: str | Path) -> EventSchema:
     """Parse Esper schema.txt and return an EventSchema.
@@ -96,7 +59,6 @@ def parse_schema_file(schema_path: str | Path) -> EventSchema:
         compact,
         flags=re.IGNORECASE,
     )
-
 
     event_name = m.group(1)
     fields_blob = m.group(2)

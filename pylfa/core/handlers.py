@@ -1,32 +1,20 @@
-from __future__ import annotations
+from PySiddhi.core.SiddhiManager import SiddhiManager
 
-from dataclasses import dataclass
-from typing import Dict, List, Optional
-import os
+from pylfa.callbacks.CallbackContext import CallbackContext
+from pylfa.callbacks.CorrRuleCallback import CorrRuleCallback
+from pylfa.callbacks.FieldRuleCallback import FieldRuleCallback
+from pylfa.callbacks.UnmatchCallback import UnmatchCallback
 
-try:
-    from PySiddhi.core.SiddhiManager import SiddhiManager
-except Exception as e:  # pragma: no cover
-    raise e
-
-from .callbacks import CallbackContext, CorrRuleCallback, FieldRuleCallback, UnmatchCallback
-from .config import (
+from pylfa.config import (
     CODE_FIELD_NAME,
     DESCRIPTION_FIELD_NAME,
     EMPTY_VALUE_FOR_NUMERIC,
     NAME_FIELD_NAME,
 )
-from .matched_checker import MatchedChecker
-from .rule_converter import ConvertedRules
-from .schema import EventSchema
-
-
-@dataclass
-class RuntimeHandle:
-    manager: any
-    runtime: any
-    input_handler: any
-
+from pylfa.core.MatchedChecker import MatchedChecker
+from pylfa.epl.ConvertedRules import ConvertedRules
+from pylfa.schema import EventSchema
+from pylfa.core.RuntimeHandle import RuntimeHandle
 
 def start_runtime(schema: EventSchema, converted: ConvertedRules, checker: MatchedChecker) -> RuntimeHandle:
     siddhi_manager = SiddhiManager()
@@ -67,7 +55,6 @@ def start_runtime(schema: EventSchema, converted: ConvertedRules, checker: Match
     runtime.start()
 
     return RuntimeHandle(manager=siddhi_manager, runtime=runtime, input_handler=input_handler)
-
 
 def stop_runtime(handle: RuntimeHandle) -> None:
     if handle.runtime is not None:

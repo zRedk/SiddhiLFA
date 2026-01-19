@@ -1,9 +1,10 @@
-from __future__ import annotations
-
 import hashlib
 from datetime import datetime
-from typing import Any, Dict, Iterable, Mapping, Tuple
+from typing import Any, Iterable, Mapping
 
+from dateutil import tz
+
+from pylfa.config import SYSTEM_TIMEZONE
 
 def stable_event_hash(event: Mapping[str, Any], field_order: Iterable[str]) -> int:
     """Deterministic hash used to correlate the same event across callbacks.
@@ -34,13 +35,9 @@ def format_timestamp_java_like(epoch_ms: int) -> str:
     """
     # Java Timestamp#toString uses the JVM default timezone.
     # In AID4TRAIN deployments this is typically local time (Europe/Rome).
-    try:
-        from dateutil import tz
 
-        local_tz = tz.gettz("Europe/Rome")
-        dt = datetime.fromtimestamp(epoch_ms / 1000, tz=local_tz)
-    except Exception:
-        dt = datetime.fromtimestamp(epoch_ms / 1000)
+    local_tz = tz.gettz(SYSTEM_TIMEZONE)
+    dt = datetime.fromtimestamp(epoch_ms / 1000, tz=local_tz)
     base = dt.strftime("%Y-%m-%d %H:%M:%S")
     ms = int(epoch_ms % 1000)
     # Timestamp.toString() uses nanos; for millis, pad to 3 then strip trailing zeros but keep 1 digit.

@@ -1,23 +1,9 @@
 import re
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple, Literal
+from typing import Dict, List, Optional, Tuple
 
+from pylfa.epl.TranslationResult import TranslationResult
 
-Mode = Literal["pattern_chain", "logical_and2", "window_set", "unsupported"]
-
-
-@dataclass
-class TranslationResult:
-    rule_name: str
-    siddhi_query: str
-    mode: Mode
-    within_ms: Optional[int] = None
-    expected_distinct_codes: Optional[int] = None
-    codes: List[str] = field(default_factory=list)
-    warnings: List[str] = field(default_factory=list)
-
-
-class EplToSiddhiTranslator:
+class SiddhiTranslator:
     """
     Best-effort translator from Esper EPL (subset) to Siddhi Streaming SQL.
 
@@ -79,7 +65,6 @@ class EplToSiddhiTranslator:
             s = s[1:-1]
         s = s.replace("\\", "\\\\").replace("'", "\\'")
         return f"'{s}'"
-
 
     def translate(self, epl_text: str) -> TranslationResult:
         name = self._extract_rule_name(epl_text) or "unnamed_rule"
@@ -237,7 +222,6 @@ class EplToSiddhiTranslator:
             out.append((var, etype, codice, conds))
         return out
 
-
     def _parse_args_to_conds(self, args: str) -> Dict[str, str]:
         conds: Dict[str, str] = {}
         parts = re.split(r",(?![^'\" ]*['\"])", args)  # split più tollerante
@@ -256,7 +240,6 @@ class EplToSiddhiTranslator:
 
             conds[k] = v
         return conds
-
 
     def _resolve_stream_name(
         self,
@@ -285,9 +268,9 @@ class EplToSiddhiTranslator:
         # Build pattern: every(e1=Stream[cond]) -> e2=Stream[cond] -> ...
         if not assigns:
             return ""
-    
+
         within = self._format_siddhi_time(within_ms) if within_ms is not None else None
-    
+
         # Mantieni l'ordine così come appare in EPL (di solito coincide con la chain ->)
         parts = []
         for (var, _etype, _cod, conds) in assigns:
@@ -296,17 +279,17 @@ class EplToSiddhiTranslator:
                 parts.append(f"{var}={stream}[{sid_cond}]")
             else:
                 parts.append(f"{var}={stream}")
-    
+
         pattern = " -> ".join(parts)
         pattern = f"every({pattern})"
-    
+
         first_var = assigns[0][0]
         last_var = assigns[-1][0]
-    
+
         # codes_count: numero di codici distinti (se disponibili), altrimenti numero eventi
         codes = [cod for (_v, _t, cod, _c) in assigns if cod is not None]
         codes_count = len(set(codes)) if codes else len(assigns)
-    
+
         lines = [
             f"@info(name = '{rule_name}')",
             f"from {pattern}" + (f" within {within}" if within else ""),
@@ -318,8 +301,7 @@ class EplToSiddhiTranslator:
             f"insert into {self.output_stream};",
         ]
         return "\n".join(lines)
-    
-    
+
     def _translate_logical_and2(
         self,
         *,
@@ -331,21 +313,21 @@ class EplToSiddhiTranslator:
         # Supporta solo 2 eventi (AND a 2)
         if len(assigns) < 2:
             return ""
-    
+
         within = self._format_siddhi_time(within_ms) if within_ms is not None else None
-    
+
         a, b = assigns[0], assigns[1]
         a_var, _, a_cod, a_conds = a
         b_var, _, b_cod, b_conds = b
-    
+
         a_filter = self._conds_to_siddhi_filter(a_conds)
         b_filter = self._conds_to_siddhi_filter(b_conds)
-    
+
         a_expr = f"{a_var}={stream}[{a_filter}]" if a_filter else f"{a_var}={stream}"
         b_expr = f"{b_var}={stream}[{b_filter}]" if b_filter else f"{b_var}={stream}"
-    
+
         pattern = f"every({a_expr} and {b_expr})"
-    
+
         # start_ts/end_ts: min/max tra due valori -> in Siddhi usa ifThenElse
         start_ts_expr = (
             f"ifThenElse({a_var}.{self.timestamp_attr} < {b_var}.{self.timestamp_attr}, "
@@ -355,11 +337,11 @@ class EplToSiddhiTranslator:
             f"ifThenElse({a_var}.{self.timestamp_attr} > {b_var}.{self.timestamp_attr}, "
             f"{a_var}.{self.timestamp_attr}, {b_var}.{self.timestamp_attr})"
         )
-    
+
         # codes_count: 2 se i codici ci sono, altrimenti 2 eventi
         codes = [c for c in (a_cod, b_cod) if c is not None]
         codes_count = len(set(codes)) if codes else 2
-    
+
         lines = [
             f"@info(name = '{rule_name}')",
             f"from {pattern}" + (f" within {within}" if within else ""),
@@ -396,10 +378,10 @@ class EplToSiddhiTranslator:
         if within_ms is None:
             # Without within, we can't define the correlation time bound safely.
             within_ms = 0
-    
+
         within = self._format_siddhi_time(within_ms)
         code_filter = self._codes_to_or_filter(codes)
-    
+
         lines = [
             f"@info(name = '{rule_name}')",
             f"from {stream}[{code_filter}]#window.externalTime({self.timestamp_attr}, {within})",
@@ -436,21 +418,21 @@ class EplToSiddhiTranslator:
         """
         if not conds:
             return ""
-    
+
         parts = []
         for k, v in conds.items():
             key = str(k).strip()
-    
+
             # normalizza operatore: nel tuo file spesso costruisci già "==".
             # se v contiene un'espressione completa tipo "Durata > 5", la lascio passare.
             val = str(v).strip()
-    
+
             # Se v contiene già operatori (>, <, ==, !=, etc) e include il campo,
             # non tocco (evita di fare danni).
             if any(op in val for op in ["==", "!=", ">=", "<=", ">", "<"]) and key not in val:
                 # caso raro: v="150012" ma key="Codice"
                 pass
-    
+
             # Caso standard: valore puro
             if key == self.code_attr:
                 parts.append(f"{key} == {self._siddhi_str(val)}")
@@ -461,7 +443,7 @@ class EplToSiddhiTranslator:
                 else:
                     # altrimenti lascio com'è (numeri, timestamp, ecc.)
                     parts.append(f"{key} == {val}")
-    
+
         return " and ".join(parts)
 
     def _codes_to_or_filter(self, codes):
@@ -525,43 +507,3 @@ class EplToSiddhiTranslator:
         if within_ms is None:
             warns.append("No timer:within(...) found: some translations may be less precise.")
         return warns
-
-
-# ----------------------------
-# Example CLI-ish usage
-# ----------------------------
-def translate_file(
-    path: str,
-    *,
-    input_stream: str = "DiagnosticEventStream",
-    output_stream: str = "RuleMatchStream",
-    timestamp_attr: str = "timestamp",
-    code_attr: str = "Codice",
-) -> TranslationResult:
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
-        epl = f.read()
-
-    tr = EplToSiddhiTranslator(
-        input_stream=input_stream,
-        output_stream=output_stream,
-        timestamp_attr=timestamp_attr,
-        code_attr=code_attr,
-    )
-    return tr.translate(epl)
-
-
-if __name__ == "__main__":
-    import sys
-    if len(sys.argv) < 2:
-        print("Usage: python epl_to_siddhi.py <rule.epl>")
-        raise SystemExit(2)
-
-    res = translate_file(sys.argv[1])
-    print("=== RULE:", res.rule_name)
-    print("=== MODE:", res.mode)
-    if res.warnings:
-        print("=== WARNINGS:")
-        for w in res.warnings:
-            print(" -", w)
-    print("\n=== SIDDHIQL ===\n")
-    print(res.siddhi_query)

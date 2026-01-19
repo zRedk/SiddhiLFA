@@ -1,17 +1,7 @@
-from __future__ import annotations
-
-from dataclasses import dataclass
 import threading
-from typing import Any, Dict, List, Mapping, MutableMapping, Optional, Tuple
+from typing import Dict, List
 
-
-@dataclass
-class EventData:
-    event_hash: int
-    entry_to_write: List[str]
-    event: Dict[str, Any]
-    matched: bool
-
+from pylfa.core.EventData import EventData
 
 class MatchedChecker:
     """Port of the Java `MatchedChecker`.

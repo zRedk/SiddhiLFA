@@ -40,4 +40,4 @@ fi
 export SIDDHISDK_HOME="${SCRIPTPATH}/siddhi-sdk-${SIDDHI_VERSION}"
 
 # Finally, executing the python module's entrypoint
-exec python lfa.py "$@"
+exec python "${SCRIPTPATH}/pylfa.py" "$@"

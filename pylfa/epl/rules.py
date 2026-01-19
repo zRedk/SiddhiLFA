@@ -1,31 +1,12 @@
-from __future__ import annotations
-
 import re
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
-from .epl_translator import EplToSiddhiTranslator
-from .schema import EventSchema
+from typing import Dict, List, Optional, Tuple
 
+from pylfa.schema.EventSchema import EventSchema
 
-@dataclass(frozen=True)
-class RuleMeta:
-    name: str
-    kind: str  # 'corr', 'field', or 'unmatch'
-    events_number: int
-    window_ms: Optional[int] = None
-    message: Optional[str] = None
-    # NEW: per window_set overlap suppression
-    mode: Optional[str] = None                 # "pattern_chain" | "logical_and2" | "window_set"
-    codes: Optional[List[str]] = None          # lista codici (in ordine)
-    primary_code: Optional[str] = None         # tipicamente codes[0]
-
-
-@dataclass(frozen=True)
-class ConvertedRules:
-    siddhi_app: str
-    rules_meta: Dict[str, RuleMeta]
-
+from pylfa.epl.SiddhiTranslator import SiddhiTranslator
+from pylfa.epl.RuleMeta import RuleMeta
+from pylfa.epl.ConvertedRules import ConvertedRules
 
 def load_epl_statements_from_dir(rules_dir: str | Path) -> List[str]:
     """Load all .txt/.epl files from a folder and return Esper statements.
@@ -104,7 +85,7 @@ def compile_siddhi_app(schema: EventSchema, epl_statements: List[str]) -> Conver
     siddhi_parts.append(_build_unmatch_query(schema))
     rules_meta["Unmatch"] = RuleMeta(name="Unmatch", kind="unmatch", events_number=1)
 
-    tr = EplToSiddhiTranslator(
+    tr = SiddhiTranslator(
         input_stream=schema.event_type_name,
         output_stream="__corr_out",
         timestamp_attr=schema.timestamp_field_name,  # nel tuo schema è "Timestamp"
@@ -252,7 +233,7 @@ def _parse_corr_rule(stmt: str, schema: EventSchema) -> Optional[Tuple[str, Rule
     Returns: (siddhi_query, meta) or None if unsupported/unparseable.
     """
     # Translator configured on your input stream/schema
-    tr = EplToSiddhiTranslator(
+    tr = SiddhiTranslator(
         input_stream=schema.event_type_name,          # e.g. "DiagnosticEvent"
         output_stream="__corr_out",
         timestamp_attr=schema.timestamp_field_name,   # e.g. "Timestamp"

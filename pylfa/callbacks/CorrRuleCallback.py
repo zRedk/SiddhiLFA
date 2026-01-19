@@ -1,10 +1,14 @@
-from __future__ import annotations
-
-from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
+
 from PySiddhi.core.query.output.callback.QueryCallback import QueryCallback
 
-from .config import (
+from pylfa.core.EventData import EventData
+from pylfa.utils import stable_event_hash
+
+from pylfa.callbacks.CallbackContext import CallbackContext
+from pylfa.callbacks.__handlers import _build_entry_to_write
+
+from pylfa.config import (
     EMPTY_VALUE_FOR_NUMERIC,
     FILTERED_LABEL,
     NEW_PRIMARY_EVENT_LABEL,
@@ -12,81 +16,6 @@ from .config import (
     PRIMARY_EVENT_LABEL,
     SECONDARY_EVENT_LABEL,
 )
-from .matched_checker import EventData, MatchedChecker
-from .schema import EventSchema
-from .utils import format_timestamp_java_like, stable_event_hash
-
-@dataclass
-class CallbackContext:
-    schema: EventSchema
-    checker: MatchedChecker
-    empty_value_for_numeric: str
-
-def _build_entry_to_write(schema: EventSchema, event: Dict[str, Any], empty_value_for_numeric: str) -> List[str]:
-    row: List[str] = [""] * (len(schema.fields) + 5)
-    for idx, field in enumerate(schema.field_names):
-        if field == schema.timestamp_field_name:
-            row[idx] = format_timestamp_java_like(int(event.get(field, 0)))
-        else:
-            v = event.get(field, "")
-            if v is None:
-                row[idx] = ""
-            else:
-                s = str(v)
-                row[idx] = "" if s == empty_value_for_numeric else s
-    return row
-
-
-class UnmatchCallback(QueryCallback):
-    """Receives all events (Unmatch rule) and registers them as unmatched."""
-
-    def __init__(self, ctx: CallbackContext):
-        QueryCallback.__init__(self)
-        self.ctx = ctx
-
-    def receive(self, timestamp, inEvents, outEvents):
-        if not inEvents:
-            return
-        for ev in inEvents:
-            # PySiddhi Event exposes .getData() list
-            data = ev.getData() if hasattr(ev, "getData") else ev
-            event = dict(zip(self.ctx.schema.field_names, data))
-
-            row = _build_entry_to_write(self.ctx.schema, event, self.ctx.empty_value_for_numeric)
-            # match/rule/role blank (space)
-            base = len(self.ctx.schema.fields)
-            row[base] = " "
-            row[base + 1] = " "
-            row[base + 2] = " "
-
-            h = stable_event_hash(event, self.ctx.schema.field_names)
-            self.ctx.checker.add_entry(EventData(event_hash=h, entry_to_write=row, event=event, matched=False))
-
-
-class FieldRuleCallback(QueryCallback):
-    """Receives events matched by FIELD-rule-* statements."""
-
-    def __init__(self, ctx: CallbackContext, rule_name: str):
-        QueryCallback.__init__(self)
-        self.ctx = ctx
-        self.rule_name = rule_name
-
-    def receive(self, timestamp, inEvents, outEvents):
-        if not inEvents:
-            return
-        for ev in inEvents:
-            data = ev.getData() if hasattr(ev, "getData") else ev
-            event = dict(zip(self.ctx.schema.field_names, data))
-
-            row = _build_entry_to_write(self.ctx.schema, event, self.ctx.empty_value_for_numeric)
-            base = len(self.ctx.schema.fields)
-            row[base] = " "
-            row[base + 1] = self.rule_name
-            row[base + 2] = FILTERED_LABEL
-
-            h = stable_event_hash(event, self.ctx.schema.field_names)
-            self.ctx.checker.add_entry(EventData(event_hash=h, entry_to_write=row, event=event, matched=True))
-
 
 class CorrRuleCallback(QueryCallback):
     """Receives matches of correlation rules (CORR-rule-* etc.)."""

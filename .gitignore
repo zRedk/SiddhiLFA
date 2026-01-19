@@ -4,7 +4,6 @@
 Rules
 Rules/
 *sdk*
-*__init__.py
 *__pycache__*
 *.csv
 *.txt

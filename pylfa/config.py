@@ -7,7 +7,8 @@ If the surrounding pipeline expects different labels/formats, change them here
 (or override via CLI options / env vars as you prefer).
 """
 
-from __future__ import annotations
+# Timezone
+SYSTEM_TIMEZONE = "Europe/Rome"
 
 # Paths / filenames
 SCHEMA_FILE_PATH_DEFAULT = "schema.txt"
@@ -43,4 +44,3 @@ FILTERED_LABEL = "FILTERED"
 
 # Siddhi app naming
 SIDDHI_APP_NAME = "AID4TRAIN-LFA"
-

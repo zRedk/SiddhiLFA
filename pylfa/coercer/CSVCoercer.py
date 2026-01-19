@@ -1,22 +1,12 @@
-from __future__ import annotations
-
 import re
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 from decimal import Decimal, InvalidOperation
 
 from dateutil import tz
 
-from .schema import EventSchema
-
-
-@dataclass(frozen=True)
-class CoercionResult:
-    """Typed event dictionary."""
-
-    typed: Dict[str, Any]
-
+from pylfa.schema.EventSchema import EventSchema
+from pylfa.coercer.CoercionResult import CoercionResult
 
 class CSVCoercer:
     """Coerce CSV strings into a typed dict compatible with Siddhi.
@@ -107,7 +97,7 @@ class CSVCoercer:
         s = raw.strip()
         if not s:
             return 0
-    
+
         # 1) Se è numerico (anche scientific notation), interpretalo come epoch.
         #    Uso Decimal per evitare di passare da float e finire in java.lang.Float.
         try:
@@ -115,16 +105,16 @@ class CSVCoercer:
             n = Decimal(s)
             # se contiene decimali, Decimal -> int tronca correttamente
             v = int(n)
-    
+
             # euristica: se è in secondi (ordine 1e9) converti a ms
             # se è già in ms (ordine 1e12) lascialo così
             if v != 0 and v < 100_000_000_000:  # < 1e11 => probabilmente secondi
                 v *= 1000
-    
+
             return v
         except (InvalidOperation, ValueError):
             pass
-    
+
         # 2) Pad fractional seconds if present but short (e.g. .1 or .12)
         if "." in s:
             head, frac = s.split(".", 1)
@@ -132,7 +122,7 @@ class CSVCoercer:
             if 0 < len(frac_digits) < 6:
                 frac_digits = frac_digits.ljust(6, "0")
                 s = f"{head}.{frac_digits}"
-    
+
         # 3) Prova i formati data/ora
         for fmt in self.timestamp_formats:
             try:
@@ -141,7 +131,7 @@ class CSVCoercer:
                 return int(dt.timestamp() * 1000)
             except Exception:
                 continue
-    
+
         # 4) Last resort: dd/mm/yyyy HH:MM (senza secondi)
         m = re.match(r"^(\d{2}/\d{2}/\d{4})\s+(\d{1,2}:\d{2})$", s)
         if m:
@@ -151,5 +141,5 @@ class CSVCoercer:
                 return int(dt.timestamp() * 1000)
             except Exception:
                 pass
-    
+
         raise ValueError(f"Unrecognized timestamp format: {raw!r}")

@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-from __future__ import annotations
-
 import argparse
 import csv
 from pathlib import Path
@@ -13,18 +11,16 @@ from pylfa.config import (
     RULE_FIELD_NAME,
     SCHEMA_FILE_PATH_DEFAULT,
 )
-from pylfa.coercer import CSVCoercer
-from pylfa.matched_checker import MatchedChecker
-from pylfa.epl_translator import EplToSiddhiTranslator
-from pylfa.rule_converter import compile_siddhi_app, load_epl_statements_from_dir
-from pylfa.schema import parse_schema_file
-from pylfa.siddhi_runtime import start_runtime, stop_runtime
-from pylfa.csv_replay import replay_csv
-
+from pylfa.coercer.CSVCoercer import CSVCoercer
+from pylfa.coercer.handlers import replay_csv
+from pylfa.core.MatchedChecker import MatchedChecker
+from pylfa.epl.rules import compile_siddhi_app, load_epl_statements_from_dir
+from pylfa.epl.schema import parse_schema_file
+from pylfa.core.handlers import start_runtime, stop_runtime
 
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="lfa.py",
+        prog="pylfa.py",
         description="Python LFA (PySiddhi) - drop-in replacement for Java/Esper LFA in AID4TRAIN",
     )
     p.add_argument("rules_dir", help="Path to folder containing the EPL rule files")
