@@ -5,7 +5,6 @@ from typing import Dict, List, Optional
 import os
 
 try:
-    os.environ["SIDDHISDK_HOME"] = os.environ.get("PWD") + "/sdk"
     from PySiddhi.core.SiddhiManager import SiddhiManager
 except Exception as e:  # pragma: no cover
     raise e
