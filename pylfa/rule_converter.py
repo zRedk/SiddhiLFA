@@ -74,13 +74,16 @@ def compile_siddhi_app(schema: EventSchema, epl_statements: List[str]) -> Conver
 
     # ---- OUTPUT STREAMS (skeleton) ----
     # stessi campi dello stream eventi
-    event_inside = ", ".join(f"{f.name} {f.siddhi_type}" for f in schema.fields)
-    siddhi_parts.append(f"define stream __unmatch_out ({event_inside});")
-    siddhi_parts.append(f"define stream __field_out ({event_inside});")
+    event_inside_out = ", ".join(
+        f"{f.name} {'string' if f.name == schema.timestamp_field_name else f.siddhi_type}"
+        for f in schema.fields
+    )
+    siddhi_parts.append(f"define stream __unmatch_out ({event_inside_out});")
+    siddhi_parts.append(f"define stream __field_out ({event_inside_out});")
 
     # schema CORR in modalità "summary" (rule_name, start/end, ecc.)
     siddhi_parts.append(
-        "define stream __corr_out (rule_name string, start_ts long, end_ts long, window_ms int, codes_count long);"
+        "define stream __corr_out (rule_name string, start_ts string, end_ts string, window_ms int, codes_count long);"
     )
 
     select_parts = []
@@ -332,23 +335,36 @@ def _build_select_fields(schema: EventSchema, var: str, prefix: str) -> str:
 
 
 def _build_unmatch_query(schema: EventSchema) -> str:
-    fields = ", ".join(schema.field_names)
+    ts = schema.timestamp_field_name
+    select_fields = []
+    for f in schema.field_names:
+        if f == ts:
+            select_fields.append(f"convert({ts}, 'string') as {ts}")
+        else:
+            select_fields.append(f)
     return (
         "@info(name='Unmatch') "
         f"from {schema.event_type_name} "
-        f"select {fields} "
+        f"select {', '.join(select_fields)} "
         "insert into __unmatch_out;"
     )
 
 
 def _build_field_query(schema: EventSchema, name: str, predicate: str) -> str:
-    fields = ", ".join(schema.field_names)
+    ts = schema.timestamp_field_name
+    select_fields = []
+    for f in schema.field_names:
+        if f == ts:
+            select_fields.append(f"convert({ts}, 'string') as {ts}")
+        else:
+            select_fields.append(f)
     return (
         f"@info(name='{name}') "
         f"from {schema.event_type_name}[{predicate}] "
-        f"select {fields} "
+        f"select {', '.join(select_fields)} "
         "insert into __field_out;"
     )
+
 
 
 def _build_corr_query(

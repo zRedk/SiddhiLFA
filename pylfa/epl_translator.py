@@ -311,8 +311,8 @@ class EplToSiddhiTranslator:
             f"@info(name = '{rule_name}')",
             f"from {pattern}" + (f" within {within}" if within else ""),
             f"select '{rule_name}' as rule_name, ",
-            f"{first_var}.{self.timestamp_attr} as start_ts, ",
-            f"{last_var}.{self.timestamp_attr} as end_ts, ",
+            f"convert({first_var}.{self.timestamp_attr}, 'string') as start_ts, ",
+            f"convert({last_var}.{self.timestamp_attr}, 'string') as end_ts, ",
             f"{(within_ms if within_ms is not None else -1)} as window_ms, ",
             f"cast({codes_count}, 'long') as codes_count",
             f"insert into {self.output_stream};",
@@ -364,8 +364,8 @@ class EplToSiddhiTranslator:
             f"@info(name = '{rule_name}')",
             f"from {pattern}" + (f" within {within}" if within else ""),
             f"select '{rule_name}' as rule_name, ",
-            f"{start_ts_expr} as start_ts, ",
-            f"{end_ts_expr} as end_ts, ",
+            f"convert({start_ts_expr}, 'string') as start_ts, ",
+            f"convert({end_ts_expr}, 'string') as end_ts, ",
             f"{(within_ms if within_ms is not None else -1)} as window_ms, ",
             f"cast({codes_count}, 'long') as codes_count",
             f"insert into {self.output_stream};",
@@ -404,8 +404,8 @@ class EplToSiddhiTranslator:
             f"@info(name = '{rule_name}')",
             f"from {stream}[{code_filter}]#window.externalTime({self.timestamp_attr}, {within})",
             f"select '{rule_name}' as rule_name, "
-            f"min({self.timestamp_attr}) as start_ts, "
-            f"max({self.timestamp_attr}) as end_ts, "
+            f"convert(min({self.timestamp_attr}), 'string') as start_ts, "
+            f"convert(max({self.timestamp_attr}), 'string') as end_ts, "
             f"{within_ms} as window_ms, "
             f"cast(distinctCount(Codice), 'long') as codes_count",
             f"having codes_count == {target_n}",
