@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from pylfa.schema.EventSchema import EventSchema
+from pylfa.core.EventSchema import EventSchema
 
 from pylfa.epl.SiddhiTranslator import SiddhiTranslator
 from pylfa.epl.RuleMeta import RuleMeta

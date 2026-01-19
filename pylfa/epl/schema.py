@@ -2,8 +2,8 @@ import re
 from pathlib import Path
 from typing import Dict, List
 
-from pylfa.schema.EventSchema import EventSchema
-from pylfa.schema.SchemaField import SchemaField
+from pylfa.core.EventSchema import EventSchema
+from pylfa.epl.EsperSchemaField import EsperSchemaField
 
 _ESPER2SIDDHI: Dict[str, str] = {
     "string": "string",
@@ -65,7 +65,7 @@ def parse_schema_file(schema_path: str | Path) -> EventSchema:
 
     # Split by commas not inside <> or quotes (simple enough for our expected input)
     parts = [x.strip() for x in fields_blob.split(",") if x.strip()]
-    fields: List[SchemaField] = []
+    fields: List[EsperSchemaField] = []
     for part in parts:
         # e.g. "Timestamp long" or "Codice string"
         fm = re.match(r"([A-Za-z_][A-Za-z0-9_\-]*)\s+([A-Za-z0-9_\.]+)", part)
@@ -76,7 +76,7 @@ def parse_schema_file(schema_path: str | Path) -> EventSchema:
         else:
             name = fm.group(1)
             esper_t = fm.group(2)
-        fields.append(SchemaField(name=name, esper_type=esper_t, siddhi_type=_map_type(esper_t)))
+        fields.append(EsperSchemaField(name=name, siddhi_type=_map_type(esper_t), esper_type=esper_t))
 
     # Decide timestamp field
     starttimestamp_prop = m.group(3)

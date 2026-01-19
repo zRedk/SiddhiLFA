@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import csv
+import time
 from pathlib import Path
 
 from pylfa.config import (
@@ -16,7 +17,7 @@ from pylfa.coercer.handlers import replay_csv
 from pylfa.core.MatchedChecker import MatchedChecker
 from pylfa.epl.rules import compile_siddhi_app, load_epl_statements_from_dir
 from pylfa.epl.schema import parse_schema_file
-from pylfa.core.handlers import start_runtime, stop_runtime
+from pylfa.core.LFARuntime import LFARuntime
 
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
@@ -80,24 +81,31 @@ def main() -> int:
 
         checker = MatchedChecker(schema.timestamp_field_name, schema_len=len(schema.fields))
 
-        runtime_handle = start_runtime(schema, converted, checker)
+        lfa_runtime = LFARuntime()
+        lfa_runtime.start_runtime(schema, converted, checker)
         try:
-            coercer = CSVCoercer(schema, empty_value_for_numeric="-9999.0", tz_name=args.tz)
+            coercer = CSVCoercer(
+                schema, 
+                empty_value_for_numeric="-9999.0", 
+                tz_name=args.tz
+            )
+
             print("Starting the analysis (CSV replay) ...")
-            sent = replay_csv(args.input_csv, schema, coercer, runtime_handle.input_handler)
+
+            sent = replay_csv(
+                args.input_csv, 
+                schema, 
+                coercer, 
+                lfa_runtime.runtime_handle.input_handler
+            )
 
             # NOTE: Siddhi runs asynchronously; in real usage you may want to wait.
             # For AID4TRAIN LFA, the input is a finite replay, so a short flush is enough.
-            try:
-                import time
-
-                time.sleep(0.2)
-            except Exception:
-                pass
+            time.sleep(0.2)
 
             print(f"Evaluated events (sent to Siddhi): {sent}")
         finally:
-            stop_runtime(runtime_handle)
+            lfa_runtime.stop_runtime()
 
         checker.write_to_csv(writer)
 

@@ -8,7 +8,7 @@ class RuleMeta:
     events_number: int
     window_ms: Optional[int] = None
     message: Optional[str] = None
-    # NEW: per window_set overlap suppression
+    # per window_set overlap suppression
     mode: Optional[str] = None                 # "pattern_chain" | "logical_and2" | "window_set"
     codes: Optional[List[str]] = None          # lista codici (in ordine)
     primary_code: Optional[str] = None         # tipicamente codes[0]

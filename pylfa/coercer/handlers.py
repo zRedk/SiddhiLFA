@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any, List
 
 from pylfa.coercer.CSVCoercer import CSVCoercer
-from pylfa.schema.EventSchema import EventSchema
+from pylfa.core.EventSchema import EventSchema
 
 def replay_csv(
     input_csv_path: str | Path,

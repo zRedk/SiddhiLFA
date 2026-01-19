@@ -1,6 +1,6 @@
 from typing import Any, Dict, List
 
-from pylfa.schema.EventSchema import EventSchema
+from pylfa.core.EventSchema import EventSchema
 from pylfa.utils import format_timestamp_java_like
 
 def _build_entry_to_write(schema: EventSchema, event: Dict[str, Any], empty_value_for_numeric: str) -> List[str]:

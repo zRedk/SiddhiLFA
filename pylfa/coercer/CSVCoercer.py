@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from dateutil import tz
 
-from pylfa.schema.EventSchema import EventSchema
+from pylfa.core.EventSchema import EventSchema
 from pylfa.coercer.CoercionResult import CoercionResult
 
 class CSVCoercer:
