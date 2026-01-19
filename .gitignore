@@ -8,3 +8,4 @@ Rules/
 *__pycache__*
 *.csv
 *.txt
+*.zip
