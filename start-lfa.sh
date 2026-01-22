@@ -14,7 +14,7 @@ SCRIPT=$(readlink -f $0)
 SCRIPTPATH=`dirname $SCRIPT`
 
 # Early fail-fast on missing tools avoids partial state.
-for cmd in wget unzip python java; do
+for cmd in wget unzip python java time strace; do
     command -v "$cmd" &>/dev/null || \
         (echo "Required executable CANNOT BE FOUND - '$cmd'" && \
         exit 1)
@@ -40,4 +40,6 @@ fi
 export SIDDHISDK_HOME="${SCRIPTPATH}/siddhi-sdk-${SIDDHI_VERSION}"
 
 # Finally, executing the python module's entrypoint
-exec python "${SCRIPTPATH}/pylfa.py" "$@"
+exec time -v -o "${SCRIPTPATH}/time.txt" \
+     -- strace -f -c -o "${SCRIPTPATH}/strace.txt" \
+     -- python "${SCRIPTPATH}/pylfa.py" "$@"
